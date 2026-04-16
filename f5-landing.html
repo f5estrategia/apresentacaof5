@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F5 Estratégia — Comunicação · Performance · Resultados</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap');
+
+:root {
+  --orange: #FF4500;
+  --orange-hi: #FF6B1A;
+  --orange-dim: rgba(255,69,0,0.15);
+  --black: #0A0602;
+  --dark: #110A04;
+  --dark2: #1A0E06;
+  --card: #1F1208;
+  --white: #F2EDEA;
+  --gray: #7A6E68;
+  --gray-light: #A89E98;
+  --border: rgba(255,69,0,0.12);
+  --easing: cubic-bezier(0.62, 0.16, 0.13, 1.01);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  font-weight: 400;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ── */
+.cursor {
+  position: fixed;
+  top: 0; left: 0;
+  width: 10px; height: 10px;
+  background: var(--orange);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: width .3s var(--easing), height .3s var(--easing), opacity .3s;
+  mix-blend-mode: normal;
+}
+.cursor.expanded {
+  width: 80px; height: 24px;
+  background: var(--orange);
+  border-radius: 12px;
+}
+
+/* ── LOADER ── */
+.loader {
+  position: fixed; inset: 0;
+  background: var(--black);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  transition: opacity .6s var(--easing), visibility .6s;
+}
+.loader.hidden { opacity: 0; visibility: hidden; }
+
+.loader-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(40px, 8vw, 80px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  color: var(--orange);
+  clip-path: inset(0 100% 0 0);
+  animation: revealLogo .8s .2s var(--easing) forwards;
+}
+@keyframes revealLogo { to { clip-path: inset(0 0% 0 0); } }
+
+.loader-pct {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: rgba(255,69,0,0.5);
+  font-weight: 500;
+}
+
+/* ── HEADER ── */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 0 40px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background .4s, backdrop-filter .4s;
+}
+header.scrolled {
+  background: rgba(10,6,2,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--white);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo span { color: var(--orange); }
+
+.logo-mark {
+  width: 28px; height: 28px;
+  background: var(--orange);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--white);
+}
+
+nav { display: flex; align-items: center; gap: 0; }
+
+.nav-link {
+  color: var(--gray-light);
+  text-decoration: none;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 0 20px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  transition: color .3s;
+}
+.nav-link .txt-wrap {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 1.2em;
+}
+.nav-link .txt-wrap span {
+  display: block;
+  transition: transform .35s var(--easing);
+  line-height: 1.2;
+}
+.nav-link .txt-wrap .dup {
+  position: absolute;
+  top: 100%;
+  color: var(--orange);
+}
+.nav-link:hover .txt-wrap > span:first-child { transform: translateY(-100%); }
+.nav-link:hover .txt-wrap .dup { transform: translateY(-100%); }
+
+.nav-cta {
+  border: 1px solid var(--orange);
+  color: var(--orange);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 0 20px;
+  height: 36px;
+  background: transparent;
+  cursor: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  transition: color .3s, background .3s;
+  margin-left: 16px;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.nav-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--orange);
+  transform: translateX(-100%);
+  transition: transform .35s var(--easing);
+}
+.nav-cta:hover::before { transform: translateX(0); }
+.nav-cta:hover { color: var(--white); }
+.nav-cta span { position: relative; z-index: 1; }
+
+/* corner accent */
+.corner {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-color: var(--orange);
+  border-style: solid;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.corner-tl { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.corner-tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.corner-bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.corner-br { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+*:hover > .corner { opacity: 1; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 40px 40px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-bg-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(120px, 20vw, 220px);
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,69,0,0.06);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+  letter-spacing: -4px;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-top: 64px;
+}
+
+.hero-tagline {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--orange);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-tagline::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--orange);
+  flex-shrink: 0;
+}
+
+.hero-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(64px, 9vw, 120px);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -2px;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.hero-title .accent { color: var(--orange); }
+.hero-title .outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--white);
+}
+
+.hero-left { display: flex; flex-direction: column; justify-content: flex-end; }
+.hero-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 32px;
+}
+
+.hero-desc {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--gray-light);
+  max-width: 380px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.stat {
+  flex: 1;
+  padding: 0 20px;
+  border-right: 1px solid var(--border);
+}
+.stat:first-child { padding-left: 0; }
+.stat:last-child { border-right: none; }
+.stat-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--orange);
+  display: block;
+}
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-top: 4px;
+  display: block;
+  font-weight: 500;
+}
+
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--orange);
+  color: var(--white);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 0 28px;
+  height: 48px;
+  text-decoration: none;
+  cursor: none;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  transition: transform .2s;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.2);
+  transform: translateX(-100%);
+  transition: transform .35s var(--easing);
+}
+.btn-primary:hover::before { transform: translateX(0); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gray-light);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: none;
+  transition: color .3s;
+}
+.btn-ghost:hover { color: var(--white); }
+.btn-ghost .arrow {
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+  position: relative;
+  transition: width .3s var(--easing);
+}
+.btn-ghost .arrow::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid currentColor;
+  border-top: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.btn-ghost:hover .arrow { width: 48px; }
+
+/* ── SCROLL INDICATOR ── */
+.scroll-indicator {
+  position: absolute;
+  bottom: 40px;
+  right: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gray);
+  z-index: 2;
+}
+.scroll-line {
+  width: 1px;
+  height: 48px;
+  background: linear-gradient(to bottom, var(--orange), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* ── SECTIONS BASE ── */
+section { position: relative; }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+.section-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--orange);
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -1.5px;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.section-title .outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255,255,255,0.3);
+}
+
+/* ── CHAVI SECTION ── */
+.chavi-section {
+  background: var(--dark);
+  padding: 120px 0 140px;
+  overflow: hidden;
+}
+
+.chavi-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: end;
+  margin-bottom: 80px;
+}
+.chavi-intro {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--gray-light);
+  max-width: 440px;
+}
+
+.chavi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.chavi-card {
+  background: var(--dark2);
+  padding: 32px 24px;
+  position: relative;
+  overflow: hidden;
+  transition: background .3s, transform .4s var(--easing);
+  cursor: none;
+}
+.chavi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s var(--easing);
+}
+.chavi-card:hover::before { transform: scaleX(1); }
+.chavi-card:hover { background: #221509; transform: translateY(-4px); }
+
+.chavi-letter {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--orange);
+  opacity: 0.8;
+  margin-bottom: 16px;
+  transition: opacity .3s;
+}
+.chavi-card:hover .chavi-letter { opacity: 1; }
+
+.chavi-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--white);
+  margin-bottom: 12px;
+}
+
+.chavi-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gray);
+}
+
+/* ── ETAPAS SECTION ── */
+.etapas-section {
+  background: var(--black);
+  padding: 140px 0;
+}
+
+.etapas-header {
+  text-align: center;
+  margin-bottom: 80px;
+}
+.etapas-header .section-label { justify-content: center; display: flex; }
+
+.etapas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 60px;
+}
+
+.etapa-card {
+  background: var(--dark2);
+  padding: 48px 36px;
+  position: relative;
+  overflow: hidden;
+  cursor: none;
+  transition: background .3s;
+}
+.etapa-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,69,0,0.06) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity .4s;
+}
+.etapa-card:hover::after { opacity: 1; }
+.etapa-card:hover { background: #1c1005; }
+
+.etapa-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 88px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,69,0,0.2);
+  line-height: 1;
+  margin-bottom: 24px;
+  transition: -webkit-text-stroke-color .3s;
+}
+.etapa-card:hover .etapa-num {
+  -webkit-text-stroke-color: rgba(255,69,0,0.5);
+}
+
+.etapa-tag {
+  display: inline-flex;
+  align-items: center;
+  background: var(--orange);
+  color: var(--white);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 2px;
+  margin-bottom: 20px;
+}
+
+.etapa-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: var(--white);
+  margin-bottom: 20px;
+  letter-spacing: -0.5px;
+}
+
+.etapa-subtitle {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--orange);
+  opacity: 0.7;
+  margin-bottom: 28px;
+  font-weight: 500;
+}
+
+.etapa-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.etapa-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gray-light);
+}
+.etapa-list li::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  background: var(--orange);
+  border-radius: 1px;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+/* ── EQUIPE SECTION ── */
+.equipe-section {
+  background: var(--dark);
+  padding: 140px 0;
+}
+
+.equipe-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: end;
+  margin-bottom: 80px;
+}
+
+.equipe-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.membro-card {
+  background: var(--dark2);
+  padding: 28px 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: none;
+  transition: background .3s;
+}
+.membro-card:hover { background: #221509; }
+
+.membro-avatar {
+  width: 52px; height: 52px;
+  background: var(--orange);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--white);
+  margin-bottom: 16px;
+  transition: transform .3s var(--easing);
+}
+.membro-card:hover .membro-avatar { transform: scale(1.05); }
+
+.membro-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--white);
+  letter-spacing: 0.3px;
+  margin-bottom: 4px;
+}
+.membro-role {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--orange);
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: block;
+}
+.membro-skills {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--gray);
+}
+
+.membro-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s var(--easing);
+}
+.membro-card:hover::after { transform: scaleX(1); }
+
+/* ── CASES SECTION ── */
+.cases-section {
+  background: var(--black);
+  padding: 140px 0;
+}
+
+.cases-scroll-wrap {
+  overflow: hidden;
+  margin-top: 60px;
+}
+.cases-track {
+  display: flex;
+  gap: 2px;
+  transition: transform .6s var(--easing);
+}
+
+.case-card {
+  flex-shrink: 0;
+  width: calc(50% - 1px);
+  background: var(--dark2);
+  padding: 48px 40px;
+  position: relative;
+  overflow: hidden;
+  cursor: none;
+  transition: background .3s;
+}
+.case-card:hover { background: #1c1005; }
+
+.case-badge {
+  display: inline-flex;
+  background: rgba(255,69,0,0.12);
+  color: var(--orange);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255,69,0,0.2);
+  margin-bottom: 20px;
+}
+
+.case-client {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--white);
+  letter-spacing: -0.5px;
+  margin-bottom: 12px;
+}
+
+.case-result {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--orange);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.case-result::before {
+  content: '→';
+  font-size: 20px;
+}
+
+.case-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--gray);
+  max-width: 380px;
+}
+
+.case-big-num {
+  position: absolute;
+  bottom: -10px;
+  right: 20px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 120px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,69,0,0.06);
+  line-height: 1;
+  pointer-events: none;
+  transition: -webkit-text-stroke-color .3s;
+}
+.case-card:hover .case-big-num {
+  -webkit-text-stroke-color: rgba(255,69,0,0.12);
+}
+
+.cases-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 40px;
+}
+.cases-nav-btn {
+  width: 44px; height: 44px;
+  background: var(--dark2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: none;
+  transition: background .2s, border-color .2s;
+}
+.cases-nav-btn:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.cases-nav-btn svg { transition: stroke .2s; }
+.cases-nav-btn:hover svg { stroke: var(--white) !important; }
+
+.cases-pager {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--gray);
+  font-weight: 600;
+}
+
+/* ── CTA SECTION ── */
+.cta-section {
+  background: var(--dark);
+  padding: 160px 0;
+  overflow: hidden;
+  position: relative;
+}
+.cta-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(255,69,0,0.07), transparent);
+  pointer-events: none;
+}
+
+.cta-inner {
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.cta-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(60px, 10vw, 130px);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -3px;
+  color: var(--white);
+  margin-bottom: 32px;
+}
+.cta-title .accent { color: var(--orange); }
+
+.cta-sub {
+  font-size: 16px;
+  color: var(--gray);
+  max-width: 520px;
+  margin: 0 auto 48px;
+  line-height: 1.65;
+}
+
+.cta-steps {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 60px;
+}
+
+.cta-step {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 28px 32px;
+  width: 220px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  cursor: none;
+  transition: background .3s;
+}
+.cta-step:hover { background: #1f1308; }
+
+.cta-step-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--orange);
+  opacity: 0.6;
+  display: block;
+  margin-bottom: 8px;
+}
+.cta-step-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--white);
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+.cta-step-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gray);
+}
+
+.cta-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* ── FOOTER ── */
+footer {
+  background: var(--black);
+  border-top: 1px solid var(--border);
+  padding: 40px;
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.footer-logo span { color: var(--orange); }
+
+.footer-info {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+.footer-tag {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--gray);
+  font-weight: 500;
+}
+.footer-tag strong { color: var(--orange); font-weight: 600; }
+
+/* ── REVEAL ANIMATIONS ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity .8s var(--easing), transform .8s var(--easing);
+}
+.reveal.visible { opacity: 1; transform: none; }
+.reveal-delay-1 { transition-delay: .1s; }
+.reveal-delay-2 { transition-delay: .2s; }
+.reveal-delay-3 { transition-delay: .3s; }
+.reveal-delay-4 { transition-delay: .4s; }
+.reveal-delay-5 { transition-delay: .5s; }
+
+/* ── TICKER ── */
+.ticker-wrap {
+  background: var(--orange);
+  padding: 14px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ticker-inner {
+  display: inline-flex;
+  gap: 0;
+  animation: ticker 30s linear infinite;
+}
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--white);
+  padding: 0 32px;
+}
+.ticker-dot {
+  width: 6px; height: 6px;
+  background: rgba(255,255,255,0.4);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+/* ── MARQUEE TITLE ── */
+.marquee-title-wrap {
+  overflow: hidden;
+  padding: 60px 0;
+  border-bottom: 1px solid var(--border);
+}
+.marquee-title-inner {
+  display: inline-flex;
+  animation: marqueeTitle 20s linear infinite;
+}
+@keyframes marqueeTitle { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-title-item {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(48px, 8vw, 100px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -2px;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,69,0,0.2);
+  white-space: nowrap;
+  padding: 0 40px;
+}
+.marquee-title-item.filled {
+  color: var(--orange);
+  -webkit-text-stroke: none;
+  opacity: 0.15;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  header { padding: 0 20px; }
+  .hero { padding: 0 20px 32px; }
+  .hero-content { grid-template-columns: 1fr; }
+  .hero-right { flex-direction: column; }
+  .chavi-grid { grid-template-columns: repeat(2, 1fr); }
+  .chavi-header { grid-template-columns: 1fr; gap: 24px; }
+  .equipe-grid { grid-template-columns: repeat(2, 1fr); }
+  .equipe-header { grid-template-columns: 1fr; gap: 24px; }
+  .etapas-grid { grid-template-columns: 1fr; }
+  .cases-track .case-card { width: 90vw; }
+  .cta-steps { flex-direction: column; align-items: center; }
+  .footer-inner { flex-direction: column; gap: 20px; text-align: center; }
+  nav { display: none; }
+  .hero-stats { overflow-x: auto; }
+  .container { padding: 0 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+
+<!-- LOADER -->
+<div class="loader" id="loader">
+  <div class="loader-logo">F5 ESTRATÉGIA</div>
+  <div class="loader-pct" id="loaderPct">0%</div>
+</div>
+
+<!-- HEADER -->
+<header id="header">
+  <a href="#" class="logo">
+    <div class="logo-mark">F5</div>
+    F5 <span>Estratégia</span>
+  </a>
+  <nav>
+    <a href="#metodologia" class="nav-link">
+      <div class="txt-wrap">
+        <span>Metodologia</span>
+        <span class="dup">Metodologia</span>
+      </div>
+    </a>
+    <a href="#etapas" class="nav-link">
+      <div class="txt-wrap">
+        <span>Etapas</span>
+        <span class="dup">Etapas</span>
+      </div>
+    </a>
+    <a href="#equipe" class="nav-link">
+      <div class="txt-wrap">
+        <span>Equipe</span>
+        <span class="dup">Equipe</span>
+      </div>
+    </a>
+    <a href="#cases" class="nav-link">
+      <div class="txt-wrap">
+        <span>Cases</span>
+        <span class="dup">Cases</span>
+      </div>
+    </a>
+    <a href="#contato" class="nav-cta">
+      <span>Falar com Especialista</span>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="corner corner-br"></div>
+    </a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas class="hero-canvas" id="heroCanvas"></canvas>
+  <div class="hero-bg-text">F5</div>
+
+  <div class="hero-content">
+    <div class="hero-left">
+      <div class="hero-tagline reveal">Comunicação · Performance · Resultados</div>
+      <h1 class="hero-title reveal reveal-delay-1">
+        Transformando<br>
+        <span class="outline">Marketing</span><br>
+        em <span class="accent">Resultado</span>
+      </h1>
+    </div>
+    <div class="hero-right">
+      <div class="hero-stats reveal reveal-delay-2">
+        <div class="stat">
+          <span class="stat-num">22+</span>
+          <span class="stat-label">Anos no Mercado</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">200+</span>
+          <span class="stat-label">Clientes Ativos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">2×</span>
+          <span class="stat-label">Meta & Google Partner</span>
+        </div>
+      </div>
+      <div class="reveal reveal-delay-3">
+        <p class="hero-desc">
+          F5 Estratégia é uma aceleradora digital focada em clínicas odontológicas e saúde. Estrutura completa de marketing B2C, B2B e treinamentos comerciais.
+        </p>
+      </div>
+      <div class="hero-cta-row reveal reveal-delay-4">
+        <a href="#etapas" class="btn-primary">Conheça as Etapas</a>
+        <a href="#cases" class="btn-ghost">
+          Ver Cases
+          <span class="arrow"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner" id="tickerInner">
+    <!-- duplicated for seamless loop -->
+    <span class="ticker-item">Marketing B2C <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Marketing B2B <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Treinamentos & Mentorias <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Meta Partner <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Google Partner <span class="ticker-dot"></span></span>
+    <span class="ticker-item">SDR com IA <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Playbook Comercial <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Social Media <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Marketing B2C <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Marketing B2B <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Treinamentos & Mentorias <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Meta Partner <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Google Partner <span class="ticker-dot"></span></span>
+    <span class="ticker-item">SDR com IA <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Playbook Comercial <span class="ticker-dot"></span></span>
+    <span class="ticker-item">Social Media <span class="ticker-dot"></span></span>
+  </div>
+</div>
+
+<!-- METODOLOGIA CHAVI -->
+<section class="chavi-section" id="metodologia">
+  <div class="container">
+    <div class="chavi-header">
+      <div>
+        <div class="section-label reveal">Metodologia Exclusiva</div>
+        <h2 class="section-title reveal reveal-delay-1">
+          CHAVI<br><span class="outline">F5</span>
+        </h2>
+      </div>
+      <p class="chavi-intro reveal reveal-delay-2">
+        5 pilares estratégicos que transformam comunicação em resultado mensurável. Uma metodologia desenvolvida ao longo de 22 anos de mercado e mais de 200 clientes atendidos.
+      </p>
+    </div>
+
+    <div class="chavi-grid">
+      <div class="chavi-card reveal">
+        <div class="chavi-letter">C</div>
+        <div class="chavi-name">Conteúdo</div>
+        <div class="chavi-desc">Estratégia editorial orgânica, social media, calendário de produção e audiovisual para construir autoridade.</div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+      <div class="chavi-card reveal reveal-delay-1">
+        <div class="chavi-letter">H</div>
+        <div class="chavi-name">Humanização</div>
+        <div class="chavi-desc">Posicionamento do CEO/liderança como referência no mercado, criando conexão e diferenciação da marca.</div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+      <div class="chavi-card reveal reveal-delay-2">
+        <div class="chavi-letter">A</div>
+        <div class="chavi-name">Anúncios</div>
+        <div class="chavi-desc">Tráfego pago com Meta Ads e Google Ads segmentados por ICP, funil e objetivos de conversão.</div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+      <div class="chavi-card reveal reveal-delay-3">
+        <div class="chavi-letter">V</div>
+        <div class="chavi-name">Vendas</div>
+        <div class="chavi-desc">Playbook comercial, cadências de atendimento, treinamento de SDRs e closers, mentorias especializadas.</div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+      <div class="chavi-card reveal reveal-delay-4">
+        <div class="chavi-letter">I</div>
+        <div class="chavi-name">Inteligência IA</div>
+        <div class="chavi-desc">IA aplicada à performance, SDR automatizado (Nanda), CRM, rastreamento e plataforma proprietária.</div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-title-wrap">
+  <div class="marquee-title-inner" id="marqueeInner">
+    <span class="marquee-title-item">Marketing B2C</span>
+    <span class="marquee-title-item filled">·</span>
+    <span class="marquee-title-item">Marketing B2B</span>
+    <span class="marquee-title-item filled">·</span>
+    <span class="marquee-title-item">Treinamentos</span>
+    <span class="marquee-title-item filled">·</span>
+    <span class="marquee-title-item">Marketing B2C</span>
+    <span class="marquee-title-item filled">·</span>
+    <span class="marquee-title-item">Marketing B2B</span>
+    <span class="marquee-title-item filled">·</span>
+    <span class="marquee-title-item">Treinamentos</span>
+    <span class="marquee-title-item filled">·</span>
+  </div>
+</div>
+
+<!-- ETAPAS -->
+<section class="etapas-section" id="etapas">
+  <div class="container">
+    <div class="etapas-header">
+      <div class="section-label reveal">Três Etapas. Um Ecossistema.</div>
+      <h2 class="section-title reveal reveal-delay-1">
+        Crescimento<br>
+        <span class="outline">Completo</span>
+      </h2>
+    </div>
+
+    <div class="etapas-grid">
+      <!-- Etapa 01 -->
+      <div class="etapa-card reveal">
+        <div class="etapa-num">01</div>
+        <div class="etapa-tag">Marketing B2C</div>
+        <h3 class="etapa-title">Estruturas Digitais · Conteúdo · Calendário</h3>
+        <div class="etapa-subtitle">Para clínicas e negócios de saúde</div>
+        <ul class="etapa-list">
+          <li>Gerenciador de Anúncios Meta + Google</li>
+          <li>Google estruturado em toda a rede</li>
+          <li>Landing pages e site otimizados</li>
+          <li>Produção de conteúdo orgânico</li>
+          <li>Social media e calendário editorial</li>
+          <li>Rastreamento completo e dashboard</li>
+          <li>Calendário de ações comerciais</li>
+        </ul>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+
+      <!-- Etapa 02 -->
+      <div class="etapa-card reveal reveal-delay-2">
+        <div class="etapa-num">02</div>
+        <div class="etapa-tag">Marketing B2B</div>
+        <h3 class="etapa-title">Estruturas · Plataforma · Grade</h3>
+        <div class="etapa-subtitle">Para franquias e expansão de rede</div>
+        <ul class="etapa-list">
+          <li>Estruturas digitais B2B completas</li>
+          <li>Plataforma de cursos EAD</li>
+          <li>Gravação e produção de cursos</li>
+          <li>Grade de treinamentos estruturada</li>
+          <li>Tráfego pago B2B por ICP</li>
+          <li>LinkedIn Ads para decisores</li>
+          <li>CRM integrado com automações</li>
+        </ul>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+
+      <!-- Etapa 03 -->
+      <div class="etapa-card reveal reveal-delay-4">
+        <div class="etapa-num">03</div>
+        <div class="etapa-tag">Treinamentos & Mentorias</div>
+        <h3 class="etapa-title">Capacitação · Playbook · Resultados</h3>
+        <div class="etapa-subtitle">Resultado real no comercial</div>
+        <ul class="etapa-list">
+          <li>Mentoria de comunicação e vendas</li>
+          <li>Playbook comercial personalizado</li>
+          <li>Cadência de atendimento e resgate</li>
+          <li>Técnicas de negociação avançada</li>
+          <li>Mentoria de IA e performance</li>
+          <li>SDR automatizado com Nanda</li>
+          <li>Mentoria de montagem de unidades</li>
+        </ul>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE -->
+<section class="equipe-section" id="equipe">
+  <div class="container">
+    <div class="equipe-header">
+      <div>
+        <div class="section-label reveal">Especialistas F5</div>
+        <h2 class="section-title reveal reveal-delay-1">
+          Mentoria<br>
+          <span class="outline">Aplicada</span>
+        </h2>
+      </div>
+      <p class="chavi-intro reveal reveal-delay-2">
+        Uma equipe multidisciplinar dedicada ao crescimento do seu negócio. Cada especialista focado em uma área estratégica do ecossistema digital.
+      </p>
+    </div>
+
+    <div class="equipe-grid">
+      <div class="membro-card reveal">
+        <div class="membro-avatar">FM</div>
+        <div class="membro-name">Fernando Machado</div>
+        <span class="membro-role">CEO & Fundador</span>
+        <div class="membro-skills">Comunicação · Vendas · Playbook Comercial · Negociação Avançada</div>
+        <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      </div>
+      <div class="membro-card reveal reveal-delay-1">
+        <div class="membro-avatar">AB</div>
+        <div class="membro-name">Arthur Botelho</div>
+        <span class="membro-role">COO</span>
+        <div class="membro-skills">Conteúdo Estratégico · Roteiro · Gestão de Canais · Workflow Criativo</div>
+        <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      </div>
+      <div class="membro-card reveal reveal-delay-2">
+        <div class="membro-avatar">CR</div>
+        <div class="membro-name">Carolina Rufino</div>
+        <span class="membro-role">Head de CS</span>
+        <div class="membro-skills">Atendimento · Retenção · Fidelização · Experiência do Paciente</div>
+        <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      </div>
+      <div class="membro-card reveal reveal-delay-3">
+        <div class="membro-avatar">HP</div>
+        <div class="membro-name">Herick Pinho</div>
+        <span class="membro-role">CRO</span>
+        <div class="membro-skills">IA Aplicada · Performance · Automação · SDR Nanda</div>
+        <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      </div>
+      <div class="membro-card reveal reveal-delay-4">
+        <div class="membro-avatar">EB</div>
+        <div class="membro-name">Elias Baptista</div>
+        <span class="membro-role">Expansão</span>
+        <div class="membro-skills">Abertura de Unidades · Processos · Franquias · Checklists</div>
+        <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASES -->
+<section class="cases-section" id="cases">
+  <div class="container">
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:60px;">
+      <div>
+        <div class="section-label reveal">Resultados Comprovados</div>
+        <h2 class="section-title reveal reveal-delay-1">
+          Cases de<br>
+          <span class="outline">Sucesso</span>
+        </h2>
+      </div>
+      <div class="reveal reveal-delay-2" style="text-align:right;">
+        <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gray);font-weight:500;margin-bottom:6px;">Impacto Real</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:900;color:var(--orange);">R$1,5M</div>
+        <div style="font-size:11px;color:var(--gray);">faturamento mensal em um cliente</div>
+      </div>
+    </div>
+
+    <div class="cases-scroll-wrap">
+      <div class="cases-track" id="casesTrack">
+        <div class="case-card">
+          <div class="case-badge">B2C + B2B</div>
+          <div class="case-client">OdontoTop Franchising</div>
+          <div class="case-result">4 franquias em 1 ano</div>
+          <div class="case-desc">Estratégia combinada de tráfego pago, produção de conteúdo e eventos. Expansão acelerada com leads qualificados para o modelo de franquia.</div>
+          <div class="case-big-num">01</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+        <div class="case-card">
+          <div class="case-badge">B2B</div>
+          <div class="case-client">Pizza Prime Franchising</div>
+          <div class="case-result">3 unidades em 3 meses</div>
+          <div class="case-desc">Fortalecimento da marca do CEO aliado a conteúdo estratégico e estruturação das operações comerciais. Crescimento acelerado de rede.</div>
+          <div class="case-big-num">02</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+        <div class="case-card">
+          <div class="case-badge">B2B + CRM</div>
+          <div class="case-client">Apolar Franquias</div>
+          <div class="case-result">Expansão com Salesforce</div>
+          <div class="case-desc">Implantação de estratégia de conteúdo digital e operação integrada via Salesforce para gestão de franqueados e leads.</div>
+          <div class="case-big-num">03</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+        <div class="case-card">
+          <div class="case-badge">B2C</div>
+          <div class="case-client">Rede Implante Mais</div>
+          <div class="case-result">R$ 1,5M/mês · 5 unidades</div>
+          <div class="case-desc">Tráfego pago, social media e treinamentos de equipe resultaram em R$ 1,5 milhão de faturamento mensal consolidado com 5 unidades ativas.</div>
+          <div class="case-big-num">04</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cases-nav">
+      <button class="cases-nav-btn" id="casePrev" onclick="slideCases(-1)">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M10 13H8L4 9L8 5H10L8.4 6.7L6.6 8.4L9 8.3H14V9.75H9L6.5 9.65L8.4 11.35L10 13Z" stroke="var(--gray-light)" fill="none" stroke-width="1"/>
+        </svg>
+      </button>
+      <span class="cases-pager" id="casesPager">01 / 04</span>
+      <button class="cases-nav-btn" id="caseNext" onclick="slideCases(1)">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M8 13H10L14 9L10 5H8L9.6 6.7L11.4 8.4L9 8.3H4V9.75H9L11.5 9.65L9.6 11.35L8 13Z" stroke="var(--gray-light)" fill="none" stroke-width="1"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contato">
+  <div class="cta-bg"></div>
+  <div class="container">
+    <div class="cta-inner">
+      <h2 class="cta-title reveal">
+        Vamos<br>
+        <span class="accent">Começar?</span>
+      </h2>
+      <p class="cta-sub reveal reveal-delay-1">
+        O próximo passo é uma conversa. Vamos mapear juntos qual combinação de etapas se encaixa no momento do seu negócio.
+      </p>
+
+      <div class="cta-steps reveal reveal-delay-2">
+        <div class="cta-step">
+          <span class="cta-step-num">01</span>
+          <div class="cta-step-title">Diagnóstico</div>
+          <div class="cta-step-desc">Análise gratuita do seu negócio, canais e oportunidades de crescimento.</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+        <div class="cta-step">
+          <span class="cta-step-num">02</span>
+          <div class="cta-step-title">Proposta</div>
+          <div class="cta-step-desc">Apresentação personalizada com as etapas recomendadas e cronograma.</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+        <div class="cta-step">
+          <span class="cta-step-num">03</span>
+          <div class="cta-step-title">Implantação</div>
+          <div class="cta-step-desc">Onboarding estruturado com time dedicado e acesso à metodologia CHAVI.</div>
+          <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+        </div>
+      </div>
+
+      <div class="cta-buttons reveal reveal-delay-3">
+        <a href="https://wa.me/5548999999999" class="btn-primary">
+          Falar com Especialista
+        </a>
+        <a href="#metodologia" class="btn-ghost">
+          Ver Metodologia
+          <span class="arrow"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <div class="logo-mark">F5</div>
+      F5 <span>Estratégia</span>
+    </div>
+    <div class="footer-info">
+      <span class="footer-tag"><strong>22+</strong> anos</span>
+      <span class="footer-tag"><strong>200+</strong> clientes</span>
+      <span class="footer-tag"><strong>Meta</strong> & <strong>Google</strong> Partner</span>
+      <span class="footer-tag">Florianópolis / SC</span>
+    </div>
+    <div class="footer-tag">© 2025 F5 Estratégia</div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+let mx = 0, my = 0, cx = 0, cy = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+document.querySelectorAll('a, button, .chavi-card, .etapa-card, .membro-card, .case-card, .cta-step').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('expanded'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('expanded'));
+});
+function animCursor() {
+  cx += (mx - cx) * 0.12;
+  cy += (my - cy) * 0.12;
+  cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+// ── LOADER ──
+const loaderPct = document.getElementById('loaderPct');
+const loaderEl = document.getElementById('loader');
+let pct = 0;
+const loaderInterval = setInterval(() => {
+  pct += Math.random() * 18;
+  if (pct >= 100) {
+    pct = 100;
+    clearInterval(loaderInterval);
+    setTimeout(() => {
+      loaderEl.classList.add('hidden');
+      revealOnScroll();
+    }, 300);
+  }
+  loaderPct.textContent = Math.floor(pct) + '%';
+}, 80);
+
+// ── HEADER SCROLL ──
+const header = document.getElementById('header');
+window.addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// ── REVEAL ON SCROLL ──
+function revealOnScroll() {
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+}
+if (document.readyState === 'complete') revealOnScroll();
+window.addEventListener('load', revealOnScroll);
+
+// ── HERO CANVAS PARTICLES ──
+const canvas = document.getElementById('heroCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.3;
+    this.vy = -Math.random() * 0.6 - 0.1;
+    this.alpha = Math.random() * 0.4 + 0.1;
+    this.size = Math.random() * 1.5 + 0.5;
+    this.color = Math.random() > 0.7 ? '#FF4500' : '#7A6E68';
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.alpha -= 0.0005;
+    if (this.y < -10 || this.alpha <= 0) this.reset();
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+    ctx.restore();
+  }
+}
+
+for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+function animParticles() {
+  ctx.clearRect(0, 0, W, H);
+  // Dark gradient overlay
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(10,6,2,0.7)');
+  grad.addColorStop(0.5, 'rgba(10,6,2,0.1)');
+  grad.addColorStop(1, 'rgba(10,6,2,0.95)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  // Glow
+  const glow = ctx.createRadialGradient(W * 0.6, H * 0.3, 0, W * 0.6, H * 0.3, W * 0.5);
+  glow.addColorStop(0, 'rgba(255,69,0,0.08)');
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animParticles);
+}
+animParticles();
+
+// ── CASES SLIDER ──
+let caseIdx = 0;
+const track = document.getElementById('casesTrack');
+const cards = track.querySelectorAll('.case-card');
+const total = Math.ceil(cards.length / 2);
+const pagerEl = document.getElementById('casesPager');
+
+function slideCases(dir) {
+  caseIdx = Math.max(0, Math.min(caseIdx + dir, cards.length - 2));
+  const cardW = cards[0].offsetWidth + 2;
+  track.style.transform = `translateX(-${caseIdx * cardW}px)`;
+  pagerEl.textContent = String(Math.floor(caseIdx / 2) + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+  document.getElementById('casePrev').style.opacity = caseIdx === 0 ? '0.3' : '1';
+  document.getElementById('caseNext').style.opacity = caseIdx >= cards.length - 2 ? '0.3' : '1';
+}
+slideCases(0);
+
+// ── SMOOTH ANCHOR SCROLL ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+</script>
+</body>
+</html>
